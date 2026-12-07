@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ken2521t/ui-textmap/actions/workflows/ci.yml/badge.svg)](https://github.com/ken2521t/ui-textmap/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![License: Source-Available](https://img.shields.io/badge/license-Source--Available-orange.svg)](LICENSE)
 
 **Map every user-interface text occurrence across live apps, web pages, and multi-language source code into clean, translation-ready UTF-8 JSON.**
 
@@ -242,7 +242,12 @@ python -m unittest discover -s tests -v
 
 ## License
 
-[MIT](LICENSE)
+**UI TextMap Source-Available Non-Commercial License** — Copyright (c) 2026 **Ke**. All rights reserved.
+
+- **Permitted:** Viewing the source code, installing, and using the software strictly for personal, educational, or non-commercial purposes.
+- **Restricted:** Commercial use, modification or derivative works, and redistribution or republication are prohibited without prior written permission from **Ke**.
+
+See [LICENSE](LICENSE) for the full license terms and commercial or custom licensing inquiries.
 
 ## Author
 

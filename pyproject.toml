@@ -7,7 +7,7 @@ name = "ui-textmap"
 version = "0.1.0"
 description = "Map user interface text to its screen, element and character positions."
 readme = "README.md"
-license = "MIT"
+license = "LicenseRef-Proprietary"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "Ke" }]
