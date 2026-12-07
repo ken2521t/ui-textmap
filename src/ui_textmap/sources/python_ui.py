@@ -1,7 +1,5 @@
-"""Pure-Python UI source text extractor using stdlib `ast` and `tokenize`."""
+"""Pure-Python UI source text extractor using stdlib `ast`."""
 import ast
-import io
-import tokenize
 
 from ..mapping import source_entry
 from .common import (
@@ -91,6 +89,7 @@ _IGNORED_PYTHON_ARGS = COMMON_IGNORED_UI_ARGS | {
 }
 
 _IGNORED_CALLS = {
+    "dict",
     "print",
     "input",
     "open",
@@ -251,18 +250,9 @@ def _strip_fstring_format_spec(inner: str) -> str:
 
 
 def _extract_fstring_text_and_interps(raw_source: str) -> tuple[str, list[dict]]:
-    """Decode one or more concatenated Python string/f-string tokens and track `{expr}` spans."""
+    """Decode one or more concatenated Python string/f-string segments and track `{expr}` spans."""
     chars: list[str] = []
     interpolations: list[dict] = []
-
-    try:
-        tokens = list(tokenize.generate_tokens(io.StringIO(raw_source).readline))
-    except tokenize.TokenError:
-        return raw_source, []
-
-    # Check if Python 3.12+ PEP 701 FSTRING tokens are used; reconstruct uniformly via raw token spans.
-    # For universal Python 3.10-3.13 support, scan each top-level string literal segment directly from raw_source.
-    _ = tokens
     n = len(raw_source)
     i = 0
     while i < n:

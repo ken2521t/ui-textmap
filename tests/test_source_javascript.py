@@ -107,3 +107,23 @@ export const Banner = ({ name }) => (
         self.assertEqual(len(tip["interpolations"]), 1)
         self.assertEqual(tip["interpolations"][0]["expression"], "name")
         self.assertEqual(tip["text"][tip["interpolations"][0]["start"] : tip["interpolations"][0]["end"]], "${name}")
+
+    def test_jsx_comments_and_inline_arabic_interpolation_offsets(self):
+        code = (
+            "export const Card = ({ name }) => (\n"
+            "  <div>\n"
+            "    {/* <span>تجاهل داخل تعليق JSX</span> */}\n"
+            "    {/*\n"
+            "      تعليق JSX متعدد الأسطر\n"
+            "    */}\n"
+            "    <span>العنوان: {`مرحباً ${name}!`}</span>\n"
+            "  </div>\n"
+            ");\n"
+        )
+        entries = extract_javascript(code, file="Card.jsx", mode="ui", language="javascript")
+        self.assertEqual([e["text"] for e in entries], ["العنوان:", "مرحباً ${name}!"])
+        tpl = entries[1]
+        self.assertEqual(tpl["line"], 7)
+        self.assertEqual(tpl["column"], 21)
+        self.assertEqual(code[tpl["start_offset"] : tpl["end_offset"]], "`مرحباً ${name}!`")
+        self.assertEqual(tpl["interpolations"], [{"raw": "${name}", "expression": "name", "kind": "expression", "start": 7, "end": 14}])

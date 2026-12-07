@@ -79,3 +79,41 @@ class SettingsWindow:
             entries[0]["interpolations"],
             [{"raw": "{items[1:3]}", "expression": "items[1:3]", "kind": "expression", "start": 16, "end": 28}],
         )
+
+    def test_multiline_fstring_concatenation_dict_ignore_and_same_line_arabic_offsets(self):
+        code = (
+            'def build(الاسم, عدد):\n'
+            '    meta = dict(text="بيان داخلي", title="عنوان غير واجهي")\n'
+            '    الرسالة = QLabel(f"مرحباً {الاسم}، لديك {عدد}")\n'
+            '    multi = QLabel(\n'
+            '        f"السطر الأول {الاسم} "\n'
+            '            f"السطر الثاني "\n'
+            '          f"والعدد {عدد}"\n'
+            '    )\n'
+            '    triple = QPushButton("""نص\n'
+            'متعدد الأسطر""")\n'
+            '    return meta, الرسالة, multi, triple\n'
+        )
+        entries = extract_python(code, file="multi.py", mode="ui")
+        self.assertEqual(
+            [e["text"] for e in entries],
+            [
+                "مرحباً {الاسم}، لديك {عدد}",
+                "السطر الأول {الاسم} السطر الثاني والعدد {عدد}",
+                "نص\nمتعدد الأسطر",
+            ],
+        )
+        inline = entries[0]
+        self.assertEqual(inline["line"], 3)
+        self.assertEqual(inline["column"], 22)
+        self.assertEqual(code[inline["start_offset"] : inline["end_offset"]], 'f"مرحباً {الاسم}، لديك {عدد}"')
+        for it in inline["interpolations"]:
+            self.assertEqual(inline["text"][it["start"] : it["end"]], it["raw"])
+
+        concat = entries[1]
+        self.assertEqual(
+            [(it["expression"], it["raw"]) for it in concat["interpolations"]],
+            [("الاسم", "{الاسم}"), ("عدد", "{عدد}")],
+        )
+        for it in concat["interpolations"]:
+            self.assertEqual(concat["text"][it["start"] : it["end"]], it["raw"])

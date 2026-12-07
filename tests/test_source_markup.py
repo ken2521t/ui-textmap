@@ -99,3 +99,18 @@ console.log('vue debug');
         self.assertTrue(greeting["has_interpolation"])
         self.assertEqual(greeting["interpolations"], [{"raw": "{name}", "expression": "name", "kind": "expression", "start": 7, "end": 13}])
         self.assertEqual(code[greeting["start_offset"] : greeting["end_offset"]], "مرحباً {name}!")
+
+    def test_same_line_arabic_and_multiple_interpolations_offsets(self):
+        vue = '<template><p title="تلميح">أهلاً {{ first }} و {{ second }}!</p></template>\n'
+        entries = extract_markup(vue, file="Line.vue", mode="ui", language="vue")
+        self.assertEqual([e["text"] for e in entries], ["تلميح", "أهلاً {{ first }} و {{ second }}!"])
+        p_entry = entries[1]
+        self.assertEqual(p_entry["line"], 1)
+        self.assertEqual(p_entry["column"], 28)
+        self.assertEqual(vue[p_entry["start_offset"] : p_entry["end_offset"]], "أهلاً {{ first }} و {{ second }}!")
+        self.assertEqual(
+            [(it["start"], it["end"], it["expression"]) for it in p_entry["interpolations"]],
+            [(6, 17, "first"), (20, 32, "second")],
+        )
+        for it in p_entry["interpolations"]:
+            self.assertEqual(p_entry["text"][it["start"] : it["end"]], it["raw"])

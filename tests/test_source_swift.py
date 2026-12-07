@@ -72,3 +72,31 @@ struct SettingsView: View {
         self.assertIn("bell", all_texts)
         self.assertNotIn("تعليق", all_texts)
         self.assertNotIn("تعليق /* متداخل */", all_texts)
+
+    def test_swift_multiline_string_and_same_line_arabic_interpolation_offsets(self):
+        code = (
+            'let _ = "تجاهل"; let v = Text("مرحباً \\(الاسم) لديك \\(count)")\n'
+            'let m = Text("""\n'
+            'السطر الأول\n'
+            'السطر الثاني \\(الاسم)\n'
+            '""")\n'
+        )
+        entries = extract_swift(code, file="Multi.swift", mode="ui")
+        self.assertEqual(len(entries), 2)
+
+        first = entries[0]
+        self.assertEqual(first["line"], 1)
+        self.assertEqual(first["column"], 31)
+        self.assertEqual(code[first["start_offset"] : first["end_offset"]], '"مرحباً \\(الاسم) لديك \\(count)"')
+        self.assertEqual(
+            [(it["raw"], it["start"], it["end"]) for it in first["interpolations"]],
+            [("\\(الاسم)", 7, 15), ("\\(count)", 21, 29)],
+        )
+        for it in first["interpolations"]:
+            self.assertEqual(first["text"][it["start"] : it["end"]], it["raw"])
+
+        multi = entries[1]
+        self.assertEqual(multi["origin"], "swift-multiline-string")
+        self.assertEqual(multi["text"], "السطر الأول\nالسطر الثاني \\(الاسم)")
+        self.assertTrue(multi["has_interpolation"])
+        self.assertEqual(multi["interpolations"][0]["expression"], "الاسم")

@@ -232,9 +232,7 @@ def extract_xml(content: str, *, file: str = "<memory>", mode: str = "ui") -> li
                     if mode == "ui":
                         if ns in {"tools", "xmlns"} or attr_name.startswith("xmlns"):
                             continue
-                        if ns not in {"android", "app", ""}:
-                            continue
-                        if ns == "" and local_attr not in _ANDROID_UI_LOCAL_ATTRS:
+                        if ns not in {"android", "app"}:
                             continue
                         if not is_ui_named_arg(local_attr, _ANDROID_UI_LOCAL_ATTRS, _IGNORED_XML_ATTRS):
                             continue
