@@ -25,15 +25,15 @@ UI TextMap captures every visible label, button, placeholder, dialog, and widget
 
 ### 1. From Live Screens & Source Code to Translation-Ready Maps
 
-![UI TextMap localization and project organization pipeline](docs/images/localization-workflow.png)
+![UI TextMap localization and project organization pipeline](docs/images/localization-workflow.svg)
 
 ### 2. Live Web Capture (`examples/settings.html` → JSON TextMap)
 
-![Web capture preview showing RTL DOM bounds, Arabic grapheme clusters, and mapped JSON](docs/images/web-capture-preview.png)
+![Web capture preview showing RTL DOM bounds, Arabic grapheme clusters, and mapped JSON](docs/images/web-capture-preview.svg)
 
 ### 3. Multi-Language Static Source Scanning (`examples/settings_screen.dart` → Source Map)
 
-![Static source scanning across 10 languages and real Dart output JSON](docs/images/multilang-source-preview.png)
+![Static source scanning across 10 languages and real Dart output JSON](docs/images/multilang-source-preview.svg)
 
 ---
 
