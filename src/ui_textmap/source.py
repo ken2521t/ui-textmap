@@ -5,9 +5,14 @@ from pathlib import Path, PurePosixPath
 import re
 
 from .mapping import snapshot
-from .sources import SourceExtractor, get_extractor, registered_extractors, require_extractor
-
-_VALID_MODES = {"ui", "all"}
+from .sources import (
+    SourceExtractor,
+    get_extractor,
+    registered_extractors,
+    require_extractor,
+    require_extractor_by_language,
+)
+from .sources.common import DEFAULT_EXCLUDE_DIRS, validate_mode
 
 
 def _normalize_globs(patterns) -> tuple[str, ...]:
@@ -61,7 +66,7 @@ def _matches_any(rel_posix: str, filename: str, patterns: tuple[str, ...]) -> bo
 
 
 def _default_exclude_dirs() -> set[str]:
-    exclude_dirs: set[str] = set()
+    exclude_dirs = set(DEFAULT_EXCLUDE_DIRS)
     for extractor in registered_extractors().values():
         exclude_dirs.update(getattr(extractor, "default_exclude_dirs", ()))
     return exclude_dirs
@@ -84,6 +89,7 @@ def _collect_targets(
     *,
     only: tuple[str, ...],
     exclude: tuple[str, ...],
+    forced_extractor: SourceExtractor | None = None,
 ) -> list[tuple[Path, str, SourceExtractor]]:
     default_dirs = _default_exclude_dirs()
     targets: list[tuple[Path, str, SourceExtractor]] = []
@@ -95,7 +101,7 @@ def _collect_targets(
             raise FileNotFoundError(f"Source path not found: {raw}")
 
         if path.is_file():
-            extractor = require_extractor(path)
+            extractor = forced_extractor or require_extractor(path)
             resolved = path.resolve()
             if resolved in seen_resolved:
                 continue
@@ -116,6 +122,8 @@ def _collect_targets(
                     candidate = root / filename
                     extractor = get_extractor(candidate)
                     if extractor is None:
+                        continue
+                    if forced_extractor is not None and extractor.language != forced_extractor.language:
                         continue
                     rel_posix = candidate.relative_to(path).as_posix()
                     name = PurePosixPath(rel_posix).name
@@ -138,10 +146,10 @@ def _collect_targets(
     return targets
 
 
-def scan_source_file(path, *, mode: str = "ui", base_dir=None) -> dict:
+def scan_source_file(path, *, mode: str = "ui", base_dir=None, lang: str | None = None) -> dict:
     """Scan a single source code file and return a standard ui-textmap snapshot."""
-    if mode not in _VALID_MODES:
-        raise ValueError(f"mode must be one of {sorted(_VALID_MODES)}, got {mode!r}")
+    validate_mode(mode)
+    forced_extractor = require_extractor_by_language(lang) if lang is not None else None
 
     file_path = Path(path)
     if not file_path.exists():
@@ -149,7 +157,7 @@ def scan_source_file(path, *, mode: str = "ui", base_dir=None) -> dict:
     if not file_path.is_file():
         raise IsADirectoryError(f"Expected a source file, got directory: {path}")
 
-    extractor = require_extractor(file_path)
+    extractor = forced_extractor or require_extractor(file_path)
     if base_dir is not None:
         display = file_path.resolve().relative_to(Path(base_dir).resolve()).as_posix()
     else:
@@ -170,15 +178,20 @@ def scan_source_file(path, *, mode: str = "ui", base_dir=None) -> dict:
     )
 
 
-def scan_source(paths, *, mode: str = "ui", only=None, exclude=None) -> dict:
+def scan_source(paths, *, mode: str = "ui", only=None, exclude=None, lang: str | None = None) -> dict:
     """Scan one or more source files or directories and return a text map snapshot."""
-    if mode not in _VALID_MODES:
-        raise ValueError(f"mode must be one of {sorted(_VALID_MODES)}, got {mode!r}")
+    validate_mode(mode)
+    forced_extractor = require_extractor_by_language(lang) if lang is not None else None
 
     raw_items = _normalize_input_paths(paths)
     only_globs = _normalize_globs(only)
     exclude_globs = _normalize_globs(exclude)
-    targets = _collect_targets(raw_items, only=only_globs, exclude=exclude_globs)
+    targets = _collect_targets(
+        raw_items,
+        only=only_globs,
+        exclude=exclude_globs,
+        forced_extractor=forced_extractor,
+    )
 
     entries: list[dict] = []
     languages: list[str] = []

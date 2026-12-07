@@ -32,10 +32,11 @@ def source_entry(
     context,
     identifier=None,
     interpolations=None,
+    language=None,
 ):
     """Build a source-code text occurrence using the standard snapshot entry schema."""
     interp_list = list(interpolations or [])
-    return dict(
+    entry = dict(
         text=text,
         origin=origin,
         path=f"{file}:{line}:{column}",
@@ -52,6 +53,9 @@ def source_entry(
         interpolations=interp_list,
         characters=grapheme_clusters(text),
     )
+    if language is not None:
+        entry["language"] = language
+    return entry
 
 
 def snapshot(environment, screen, coordinates, entries):

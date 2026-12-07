@@ -64,17 +64,34 @@ Alternatively, install the base package with `python -m pip install .` and read 
 
 React, Vue and Angular pages are read through their rendered DOM. Mobile framework coverage, including React Native and Flutter, depends on the elements exposed to the native accessibility tree. For Flutter Web, the reader needs text exposed through the rendered DOM. Framework-specific rendering and custom drawing can limit coverage.
 
-## Static source code (Dart / Flutter)
+## Static source code (Multi-language)
 
-Scan one or more `.dart` files or a Flutter project directory directly without running the app:
+Scan UI text directly from source code across Web, Mobile, and Desktop stacks without running the app or installing heavy third-party parsers:
+
+| Language | Extensions | UI & Interpolation Coverage (`--mode ui`) |
+| --- | --- | --- |
+| Dart / Flutter | `.dart` | Flutter widgets (`Text`, `SelectableText`, `TextSpan`, `Tooltip`), UI properties & camelCase suffixes, `$name` / `${expr}` |
+| JavaScript / JSX | `.js`, `.jsx` | JSX element text, UI attributes (`placeholder`, `title`, `alt`, `aria-label`, `label`), template literals `` `${expr}` `` |
+| TypeScript / TSX | `.ts`, `.tsx` | TSX element text, UI props/objects, template literals `` `${expr}` `` (ignores type generics, imports, `console.*`) |
+| HTML | `.html`, `.htm` | Visible text nodes, UI attributes (`placeholder`, `alt`, `title`, `aria-label`, button `value`), inline `<script>` |
+| Vue | `.vue` | Template text & attributes, `{{ expr }}` interpolation, `<script>` / `<script lang="ts">` with original file offsets |
+| Svelte | `.svelte` | Markup text & UI attributes, `{expr}` interpolation (skips `{#if}`/`{:else}` control tags), `<script>` offsets |
+| Android XML | `.xml` | Layout attributes (`android:text`, `android:hint`, `app:title`), `strings.xml` (`<string>`, `<item>`), `%s` / `%1$s` |
+| Kotlin | `.kt` | Jetpack Compose & Android Views (`Text`, `setText`, `setHint`, named args), `$name` / `${expr}` |
+| Swift | `.swift` | SwiftUI & UIKit (`Text`, `Button`, `Label`, `.navigationTitle`, `.text =`), `\(expr)` & extended `#"..."#` |
+| Python | `.py` | PyQt/PySide/Tkinter/Streamlit UI calls & keyword args (`QLabel`, `setText`, `text=`, `label=`), f-strings `{expr}` |
 
 ```powershell
-# Scan a single Dart file (default --mode ui extracts Flutter UI strings only)
+# List all supported source languages and extensions
+ui-textmap source --list-languages
+
+# Scan a single Dart file (default --mode ui extracts UI strings only)
 ui-textmap source examples/settings_screen.dart -o settings_dart.json
 
-# Scan a directory with glob filters or extract all non-import string literals
-ui-textmap source lib/ --only "screens/*.dart" --exclude "*_test.dart" -o ui_strings.json
-ui-textmap source lib/ --mode all -o all_strings.json
+# Scan a multi-language project directory, or filter to a single language
+ui-textmap source src/ --exclude "*_test.*" -o ui_strings.json
+ui-textmap source src/ --lang ts -o ts_strings.json
+ui-textmap source lib/ --only "screens/*.dart" --mode all -o all_strings.json
 ```
 
 In Python, use `scan_source` or `scan_source_file`:
@@ -83,11 +100,11 @@ In Python, use `scan_source` or `scan_source_file`:
 from ui_textmap import scan_source, scan_source_file, write_map
 
 single = scan_source_file("examples/settings_screen.dart")
-project = scan_source("lib/", mode="ui", exclude="*_test.dart")
-write_map(project, "dart_map.json")
+project = scan_source("src/", mode="ui", exclude="*_test.*", lang="vue")
+write_map(project, "source_map.json")
 ```
 
-When scanning a directory, generated folders and files (`.dart_tool`, `build`, `*.g.dart`, `*.freezed.dart`) are excluded automatically unless you pass a specific file path directly. `--mode ui` extracts Flutter widget and UI property strings (`Text(...)`, `SelectableText(...)`, `TextSpan(text: ...)`, `Tooltip(message: ...)`, `title`, `labelText`, `hintText`, `helperText`, `errorText`, `semanticsLabel`, `confirmText`, `cancelText`, etc.) while skipping comments, `import`/`export`/`part` directives, asset paths, routes, and `print`/`debugPrint` calls.
+When scanning directories, build/dependency folders (`node_modules`, `.next`, `dist`, `build`, `.venv`, `__pycache__`, `.dart_tool`, `.gradle`, `Pods`, `DerivedData`, `target`, `.git`) and generated files (`*.g.dart`, `*.freezed.dart`, `*.min.js`, `*.d.ts`) are skipped automatically unless you target a file path explicitly.
 
 Sample entry from [the Dart example](examples/settings_screen.dart):
 
@@ -121,7 +138,8 @@ Sample entry from [the Dart example](examples/settings_screen.dart):
       "start": 23,
       "end": 37
     }
-  ]
+  ],
+  "language": "dart"
 }
 ```
 
@@ -132,10 +150,10 @@ Sample entry from [the Dart example](examples/settings_screen.dart):
 | `screen`, `coordinate_space` | Snapshot identity and the coordinate system for all rectangles or offsets |
 | `entries[].path` | Occurrence location in this screen tree or source location (`file:line:column`) |
 | `role`, `context`, `identifier` | Element type or widget name, ancestor context, and optional identifier or named argument |
-| `text`, `origin` | Original text run, native field, or source string literal kind |
+| `text`, `origin`, `language` | Original text run, native field or source literal kind, and source language (in `source` snapshots) |
 | `bounds` | Containing element rectangle, when supplied |
 | `file`, `line`, `column`, `start_offset`, `end_offset` | Source file path, 1-based line/column, and 0-based character slice offsets (present in `source` snapshots) |
-| `has_interpolation`, `interpolations` | Whether a source string contains `$name` or `${expr}` placeholders and their exact spans inside `text` |
+| `has_interpolation`, `interpolations` | Whether a source string contains placeholders (`$name`, `${expr}`, `{{ expr }}`, `\(expr)`, `%1$s`, etc.) and their exact spans inside `text` |
 | `characters[].text` | One grapheme cluster, e.g. an Arabic letter together with its vowel marks |
 | `start`, `end` | Zero-based Unicode code point offsets in the occurrence, with an exclusive end; usable as Python slice indices |
 | `rects` | Layout rectangles for that cluster; null when unavailable, an empty list when the browser supplies no positive-area rectangle |

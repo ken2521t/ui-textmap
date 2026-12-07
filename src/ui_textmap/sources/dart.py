@@ -1,11 +1,18 @@
 """Pure-Python Dart / Flutter static source text extractor."""
-from bisect import bisect_right
 from dataclasses import dataclass, field
-import re
 
 from ..mapping import source_entry
-
-_VALID_MODES = {"ui", "all"}
+from .common import (
+    COMMON_IGNORED_UI_ARGS,
+    DEFAULT_EXCLUDE_DIRS,
+    is_non_ui_string_value,
+    is_ui_named_arg,
+    line_starts,
+    offset_to_line_col,
+    skip_block_comment,
+    skip_line_comment,
+    validate_mode,
+)
 
 _DIRECTIVE_KEYWORDS = {"import", "export", "part"}
 _CONTROL_CALLS = {"if", "for", "while", "switch", "catch", "assert", "return", "throw"}
@@ -133,26 +140,7 @@ _IGNORED_CALLS = {
     "allMatches",
 }
 
-_IGNORED_NAMED_ARGS = {
-    "key",
-    "restorationId",
-    "restorationScopeId",
-    "heroTag",
-    "debugLabel",
-    "debugMessage",
-    "debugTitle",
-    "logMessage",
-    "package",
-    "fontFamily",
-    "semanticsIdentifier",
-    "routeName",
-    "initialRoute",
-    "assetName",
-}
-
-_UI_NAMED_ARG_SUFFIX_RE = re.compile(
-    r"^[a-z][A-Za-z0-9]*[a-z0-9](?:Title|Text|Label|Hint|Message)$",
-)
+_IGNORED_NAMED_ARGS = COMMON_IGNORED_UI_ARGS
 
 _NON_UI_STRING_METHODS = {
     "isEmpty",
@@ -176,16 +164,6 @@ _NON_UI_STRING_METHODS = {
 }
 
 _WRAPPER_NAMED_ARGS = {"child", "children", "body", "builder", "sliver", "slivers"}
-
-_URL_RE = re.compile(r"^(?:https?|wss?|ftp|mailto|tel|file|data):", re.IGNORECASE)
-_ROUTE_RE = re.compile(r"^/(?:[A-Za-z0-9_.:-]+(?:/[A-Za-z0-9_.:-]+)*)?$")
-_ASSET_PREFIX_RE = re.compile(
-    r"^(?:assets/|images/|icons/|fonts/|packages/|\./|\.\./)", re.IGNORECASE,
-)
-_FILE_EXT_RE = re.compile(
-    r"^[^\s]+\.(?:png|jpe?g|gif|webp|svg|ico|json|arb|ya?ml|ttf|otf|woff2?|mp3|wav|ogg|mp4|mov|pdf|xml|html|css|js|dart)$",
-    re.IGNORECASE,
-)
 
 _SIMPLE_ESCAPES = {
     "n": "\n",
@@ -243,43 +221,6 @@ def _is_interp_ident_part(ch: str) -> bool:
     return ch.isalnum() or ch == "_"
 
 
-def _line_starts(content: str) -> list[int]:
-    starts = [0]
-    for idx, ch in enumerate(content):
-        if ch == "\n":
-            starts.append(idx + 1)
-    return starts
-
-
-def _pos(starts: list[int], offset: int) -> tuple[int, int]:
-    idx = bisect_right(starts, offset)
-    return idx, offset - starts[idx - 1] + 1
-
-
-def _skip_line_comment(content: str, i: int) -> int:
-    n = len(content)
-    while i < n and content[i] != "\n":
-        i += 1
-    return i
-
-
-def _skip_block_comment(content: str, i: int) -> int:
-    """Skip a Dart /* ... */ block comment, supporting arbitrary nesting."""
-    n = len(content)
-    depth = 1
-    i += 2
-    while i < n and depth > 0:
-        if content[i : i + 2] == "/*":
-            depth += 1
-            i += 2
-        elif content[i : i + 2] == "*/":
-            depth -= 1
-            i += 2
-        else:
-            i += 1
-    return i
-
-
 def _strip_multiline_leading_line(content: str, j: int) -> int:
     """Apply Dart's rule stripping optional spaces/tabs + newline right after ''' or \"\"\"."""
     n = len(content)
@@ -335,9 +276,9 @@ def _scan_braced_interpolation(content: str, brace_idx: int) -> int:
             depth -= 1
             i += 1
         elif content[i : i + 2] == "//":
-            i = _skip_line_comment(content, i + 2)
+            i = skip_line_comment(content, i + 2)
         elif content[i : i + 2] == "/*":
-            i = _skip_block_comment(content, i)
+            i = skip_block_comment(content, i, nested=True)
         elif (
             ch == "r"
             and i + 1 < n
@@ -473,7 +414,7 @@ def _scan_string(content: str, start: int) -> tuple[_Token, list[dict], int]:
 
 def _tokenize_dart(content: str) -> list[_Token]:
     """Tokenize Dart source code and merge adjacent string literals."""
-    starts = _line_starts(content)
+    starts = line_starts(content)
     n = len(content)
     raw_tokens: list[_Token] = []
     i = 0
@@ -503,13 +444,13 @@ def _tokenize_dart(content: str) -> list[_Token]:
             i += 1
             continue
         if content[i : i + 2] == "//":
-            i = _skip_line_comment(content, i + 2)
+            i = skip_line_comment(content, i + 2)
             continue
         if content[i : i + 2] == "/*":
-            i = _skip_block_comment(content, i)
+            i = skip_block_comment(content, i, nested=True)
             continue
 
-        line, col = _pos(starts, i)
+        line, col = offset_to_line_col(starts, i)
 
         if (ch == "r" and i + 1 < n and content[i + 1] in ("'", '"')) or ch in ("'", '"'):
             tok, _, next_i = _scan_string(content, i)
@@ -651,21 +592,6 @@ def _extract_callee(tokens: list[_Token], paren_idx: int) -> tuple[str | None, s
     return call_name, full_callee, is_annotation
 
 
-def _is_non_ui_string_value(text: str) -> bool:
-    if not text.strip():
-        return True
-    stripped = text.strip()
-    if _URL_RE.match(stripped):
-        return True
-    if _ASSET_PREFIX_RE.match(stripped):
-        return True
-    if _FILE_EXT_RE.match(stripped):
-        return True
-    if _ROUTE_RE.match(stripped):
-        return True
-    return False
-
-
 def _is_comparison_or_property_check(tokens: list[_Token], idx: int) -> bool:
     prev_tok = tokens[idx - 1] if idx > 0 else None
     next_tok = tokens[idx + 1] if idx + 1 < len(tokens) else None
@@ -735,7 +661,6 @@ def _find_declaration_scope(tokens: list[_Token], brace_idx: int) -> tuple[str, 
     if j >= 0 and tokens[j].value == "*":
         j -= 1
 
-    # Walk backwards over class/mixin/enum/extension header outside parentheses.
     k = brace_idx - 1
     paren_depth = 0
     while k >= 0 and tokens[k].value not in (";", "{", "}"):
@@ -751,7 +676,6 @@ def _find_declaration_scope(tokens: list[_Token], brace_idx: int) -> tuple[str, 
                 return ("type_decl", "extension")
         k -= 1
 
-    # Detect method / function body `name(...) {` or `get name {`.
     if j >= 0 and tokens[j].value == ")":
         open_paren = _match_open_paren(tokens, j)
         name_idx = _skip_generic_args_backwards(tokens, open_paren - 1)
@@ -785,7 +709,7 @@ def _evaluate_ui_inclusion(
 ) -> tuple[bool, str, str | None]:
     """Decide whether a string token is Flutter UI text, returning (keep, role, identifier)."""
     tok = tokens[tok_idx]
-    if _is_non_ui_string_value(tok.value):
+    if is_non_ui_string_value(tok.value):
         return False, "string-literal", None
     if _is_comparison_or_property_check(tokens, tok_idx):
         return False, "string-literal", None
@@ -830,7 +754,7 @@ def _evaluate_ui_inclusion(
             return False, call_name, named_arg
         if named_arg == "validator":
             return True, call_name, named_arg
-        if named_arg in _UI_NAMED_ARGS or _UI_NAMED_ARG_SUFFIX_RE.match(named_arg):
+        if is_ui_named_arg(named_arg, _UI_NAMED_ARGS, _IGNORED_NAMED_ARGS):
             return True, call_name, named_arg
         allowed_specific = _CALL_SPECIFIC_NAMED_ARGS.get(call_name)
         if allowed_specific and named_arg in allowed_specific:
@@ -853,8 +777,7 @@ def _all_mode_role_and_id(frames: list[_Frame]) -> tuple[str, str | None]:
 
 def extract_dart(content: str, *, file: str = "<memory>", mode: str = "ui") -> list[dict]:
     """Extract mapped text entries from Dart source content."""
-    if mode not in _VALID_MODES:
-        raise ValueError(f"mode must be one of {sorted(_VALID_MODES)}, got {mode!r}")
+    validate_mode(mode)
 
     tokens = _tokenize_dart(content)
     frames: list[_Frame] = []
@@ -1015,6 +938,7 @@ def extract_dart(content: str, *, file: str = "<memory>", mode: str = "ui") -> l
                     context=_build_context(frames, arrow_func),
                     identifier=identifier,
                     interpolations=tok.interpolations,
+                    language="dart",
                 )
             )
             i += 1
@@ -1030,17 +954,7 @@ class DartExtractor:
 
     language = "dart"
     extensions = (".dart",)
-    default_exclude_dirs = (
-        ".dart_tool",
-        "build",
-        ".git",
-        ".idea",
-        ".symlinks",
-        ".pub-cache",
-        "ephemeral",
-        "Pods",
-        ".gradle",
-    )
+    default_exclude_dirs = DEFAULT_EXCLUDE_DIRS
     default_exclude_globs = (
         "*.g.dart",
         "*.freezed.dart",
