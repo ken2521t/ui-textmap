@@ -46,5 +46,10 @@ def scan_mobile_xml(xml, *, platform, screen=None):
 
 def scan_mobile(driver, *, screen=None):
     """Capture the current native screen of a caller-owned Appium session."""
-    return scan_mobile_xml(driver.page_source, platform=driver.capabilities["platformName"],
-                           screen=screen)
+    capabilities = getattr(driver, "capabilities", None) or {}
+    platform = capabilities.get("platformName")
+    if not isinstance(platform, str) or not platform.strip():
+        raise ValueError(
+            "Appium driver capabilities must include 'platformName' ('android' or 'ios')."
+        )
+    return scan_mobile_xml(driver.page_source, platform=platform, screen=screen)

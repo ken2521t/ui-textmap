@@ -404,3 +404,36 @@ class Demo extends StatelessWidget {
                 scan_source([])
             with self.assertRaises(FileNotFoundError):
                 scan_source(Path(tmp) / "missing.dart")
+
+    def test_ui_named_argument_camel_case_suffixes_without_positional_leaks(self):
+        code = """
+Widget screen() {
+  return Column(
+    children: [
+      _buildToggleRow('إعداد موضعي لا يجب تخمينه', true),
+      PrintPreviewScreen(
+        coverTitle: 'ذكرياتنا الجميلة',
+        primaryButtonText: 'تأكيد الطباعة',
+        emptyStateLabel: 'لا توجد صفحات',
+        searchFieldHint: 'ابحث هنا',
+        statusMessage: 'جاهز للطباعة',
+        debugLabel: 'internal-tag',
+        debugTitle: 'internal-title',
+        debugMessage: 'internal-msg',
+        routeName: '/preview',
+      ),
+    ],
+  );
+}
+"""
+        entries = extract_dart(code, file="preview.dart", mode="ui")
+        self.assertEqual(
+            [(e["identifier"], e["text"]) for e in entries],
+            [
+                ("coverTitle", "ذكرياتنا الجميلة"),
+                ("primaryButtonText", "تأكيد الطباعة"),
+                ("emptyStateLabel", "لا توجد صفحات"),
+                ("searchFieldHint", "ابحث هنا"),
+                ("statusMessage", "جاهز للطباعة"),
+            ],
+        )

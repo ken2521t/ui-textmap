@@ -1,7 +1,17 @@
 import argparse
+from importlib.metadata import PackageNotFoundError, version as _package_version
 from pathlib import Path
 
 from . import scan_mobile_xml, scan_source, scan_web, scan_window, write_map
+
+_EXTRA_DEPENDENCY_COMMANDS = {"web", "windows"}
+
+
+def _get_version():
+    try:
+        return _package_version("ui-textmap")
+    except PackageNotFoundError:
+        return "0.1.0"
 
 
 def _handle(value):
@@ -14,6 +24,11 @@ def _handle(value):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Map text from an interface screen or source code to JSON."
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"ui-textmap {_get_version()}",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     web = commands.add_parser("web", help="read a URL or HTML file")
@@ -50,7 +65,9 @@ def main(argv=None):
             result = scan_source(args.paths, mode=args.mode, only=args.only, exclude=args.exclude)
         write_map(result, args.output)
     except ImportError as error:
-        parser.exit(1, f"Missing reader dependency. Install ui-textmap[{args.command}]. {error}\n")
+        if args.command in _EXTRA_DEPENDENCY_COMMANDS:
+            parser.exit(1, f"Missing reader dependency. Install ui-textmap[{args.command}]. {error}\n")
+        parser.exit(1, f"{args.command} capture failed: {error}\n")
     except Exception as error:
         parser.exit(1, f"{args.command} capture failed: {error}\n")
     print(f"{len(result['entries'])} text occurrences -> {args.output}")

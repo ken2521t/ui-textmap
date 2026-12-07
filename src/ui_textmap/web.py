@@ -65,7 +65,7 @@ def scan_web(target, *, wait_for=None, channel=None):
     from playwright.sync_api import sync_playwright
 
     target = str(target)
-    if not target.startswith(("https://", "http://", "file://")):
+    if not target.lower().startswith(("https://", "http://", "file://")):
         target = Path(target).resolve(strict=True).as_uri()
     with sync_playwright() as playwright:
         browser = _launch_browser(playwright, channel=channel)

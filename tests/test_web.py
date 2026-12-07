@@ -102,3 +102,21 @@ class WebLaunchTests(unittest.TestCase):
         page.locator.return_value.first.wait_for.assert_called_once_with(state="visible")
         browser.close.assert_called_once()
         self.assertEqual(result["environment"], "web")
+
+    def test_scan_web_treats_url_schemes_case_insensitively(self):
+        for target in ("HTTPS://example.com/app", "Http://localhost:8080", "FILE:///C:/temp/page.html"):
+            page = MagicMock()
+            page.evaluate.side_effect = [
+                True,
+                {"screen": {"title": "T", "url": target, "viewport": {}, "scroll": {}}, "entries": []},
+            ]
+            browser = MagicMock()
+            browser.new_page.return_value = page
+            playwright = self._mock_playwright([browser])
+            ctx_manager = MagicMock()
+            ctx_manager.__enter__.return_value = playwright
+            ctx_manager.__exit__.return_value = False
+
+            with patch("playwright.sync_api.sync_playwright", return_value=ctx_manager):
+                scan_web(target)
+            page.goto.assert_called_once_with(target)

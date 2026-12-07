@@ -139,6 +139,9 @@ _IGNORED_NAMED_ARGS = {
     "restorationScopeId",
     "heroTag",
     "debugLabel",
+    "debugMessage",
+    "debugTitle",
+    "logMessage",
     "package",
     "fontFamily",
     "semanticsIdentifier",
@@ -146,6 +149,10 @@ _IGNORED_NAMED_ARGS = {
     "initialRoute",
     "assetName",
 }
+
+_UI_NAMED_ARG_SUFFIX_RE = re.compile(
+    r"^[a-z][A-Za-z0-9]*[a-z0-9](?:Title|Text|Label|Hint|Message)$",
+)
 
 _NON_UI_STRING_METHODS = {
     "isEmpty",
@@ -823,7 +830,7 @@ def _evaluate_ui_inclusion(
             return False, call_name, named_arg
         if named_arg == "validator":
             return True, call_name, named_arg
-        if named_arg in _UI_NAMED_ARGS:
+        if named_arg in _UI_NAMED_ARGS or _UI_NAMED_ARG_SUFFIX_RE.match(named_arg):
             return True, call_name, named_arg
         allowed_specific = _CALL_SPECIFIC_NAMED_ARGS.get(call_name)
         if allowed_specific and named_arg in allowed_specific:

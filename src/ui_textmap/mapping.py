@@ -62,6 +62,7 @@ def snapshot(environment, screen, coordinates, entries):
 def write_map(result, destination):
     """Write UTF-8 JSON; replace the destination only after serialization succeeds."""
     destination = Path(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(mode="w", encoding="utf-8", dir=destination.parent,
                             delete=False) as temporary:
         name = temporary.name

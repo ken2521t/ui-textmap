@@ -2,6 +2,8 @@ from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -76,14 +78,45 @@ class CliTests(unittest.TestCase):
                     main(argv)
                 self.assertNotEqual(ctx.exception.code, 0)
 
-    def test_missing_dependency_exits_with_install_hint(self):
-        stderr = io.StringIO()
-        with patch("ui_textmap.cli.scan_web", side_effect=ImportError("No module named 'playwright'")):
-            with redirect_stderr(stderr):
-                with self.assertRaises(SystemExit) as ctx:
-                    main(["web", "https://example.com", "-o", "out.json"])
-        self.assertEqual(ctx.exception.code, 1)
-        self.assertIn("Install ui-textmap[web]", stderr.getvalue())
+    def test_missing_dependency_exits_with_install_hint_for_web_and_windows_only(self):
+        for cmd in ("web", "windows"):
+            stderr = io.StringIO()
+            target_patch = "ui_textmap.cli.scan_web" if cmd == "web" else "ui_textmap.cli.scan_window"
+            argv = ["web", "https://example.com", "-o", "out.json"] if cmd == "web" else ["windows", "--title", "App", "-o", "out.json"]
+            with patch(target_patch, side_effect=ImportError("missing dep")):
+                with redirect_stderr(stderr):
+                    with self.assertRaises(SystemExit) as ctx:
+                        main(argv)
+            self.assertEqual(ctx.exception.code, 1)
+            self.assertIn(f"Install ui-textmap[{cmd}]", stderr.getvalue())
+
+        with TemporaryDirectory() as tmp:
+            xml_path = Path(tmp) / "screen.xml"
+            xml_path.write_text("<hierarchy/>", encoding="utf-8")
+            stderr = io.StringIO()
+            with patch("ui_textmap.cli.scan_mobile_xml", side_effect=ImportError("unexpected import error")):
+                with redirect_stderr(stderr):
+                    with self.assertRaises(SystemExit) as ctx:
+                        main(["mobile", str(xml_path), "--platform", "android", "-o", "out.json"])
+            self.assertEqual(ctx.exception.code, 1)
+            self.assertNotIn("Install ui-textmap[mobile]", stderr.getvalue())
+            self.assertIn("mobile capture failed: unexpected import error", stderr.getvalue())
+
+    def test_version_flag_and_module_entrypoint(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            with self.assertRaises(SystemExit) as ctx:
+                main(["--version"])
+        self.assertEqual(ctx.exception.code, 0)
+        self.assertRegex(stdout.getvalue().strip(), r"^ui-textmap \d+\.\d+\.\d+")
+
+        proc = subprocess.run(
+            [sys.executable, "-m", "ui_textmap", "--version"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertRegex(proc.stdout.strip(), r"^ui-textmap \d+\.\d+\.\d+")
 
     def test_capture_failure_exits_with_error_message(self):
         stderr = io.StringIO()

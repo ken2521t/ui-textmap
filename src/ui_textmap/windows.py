@@ -1,6 +1,15 @@
 import sys
 
+try:
+    from _ctypes import COMError
+except ImportError:  # pragma: no cover - non-Windows platforms
+    class COMError(Exception):
+        """Fallback COMError placeholder on non-Windows platforms."""
+
+
 from .mapping import native_entry, snapshot
+
+_TRANSIENT_UIA_ERRORS = (COMError, AttributeError)
 
 
 def _window_title(window):
@@ -61,19 +70,32 @@ def scan_window(handle=None, *, title=None):
     entries = []
 
     def visit(node, path, context):
-        if not node.visible or node.element.CurrentIsPassword:
+        try:
+            if not node.visible or node.element.CurrentIsPassword:
+                return
+            role = node.control_type
+            name = node.name or ""
+            stripped_name = name.strip()
+            if stripped_name:
+                box = node.rectangle
+                bounds = dict(x=box.left, y=box.top, width=box.width(), height=box.height())
+                identifier = node.automation_id or None
+        except _TRANSIENT_UIA_ERRORS:
             return
-        role = node.control_type
-        name = node.name or ""
-        if name.strip():
-            box = node.rectangle
-            bounds = dict(x=box.left, y=box.top, width=box.width(), height=box.height())
-            entries.append(native_entry(name, role, path, bounds, "uia-name", context,
-                                        node.automation_id or None))
+
+        if stripped_name:
+            entries.append(native_entry(name, role, path, bounds, "uia-name", context, identifier))
+
         child_context = context
-        if role in {"Window", "Pane", "MenuBar", "Menu", "MenuItem", "Group", "TabItem"} and name:
-            child_context = [*context, name]
-        for index, child in enumerate(node.children()):
+        if role in {"Window", "Pane", "MenuBar", "Menu", "MenuItem", "Group", "TabItem"} and stripped_name:
+            child_context = [*context, stripped_name]
+
+        try:
+            children = node.children() or ()
+        except _TRANSIENT_UIA_ERRORS:
+            return
+
+        for index, child in enumerate(children):
             visit(child, f"{path}/{index}", child_context)
 
     visit(root, "0", [])

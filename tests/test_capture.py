@@ -35,6 +35,13 @@ class MobileMapTests(unittest.TestCase):
         self.assertEqual(result["coordinate_space"], "ios-screen-points")
         self.assertEqual(entry["bounds"]["width"], 9)
 
+    def test_scan_mobile_requires_platform_name_capability(self):
+        with self.assertRaises(ValueError) as ctx:
+            scan_mobile(SimpleNamespace(page_source="<hierarchy/>", capabilities={}))
+        self.assertIn("platformName", str(ctx.exception))
+        with self.assertRaises(ValueError):
+            scan_mobile(SimpleNamespace(page_source="<hierarchy/>", capabilities={"platformName": ""}))
+
 
 @unittest.skipUnless(find_spec("playwright"), "Install the web extra to run the browser test")
 class WebMapTests(unittest.TestCase):
@@ -49,7 +56,7 @@ class WebMapTests(unittest.TestCase):
             page = browser.new_page()
             page.set_content("""<title>Settings</title><main dir="rtl">
               <nav aria-label="Menu"><a href="#">حِفظ</a></nav>
-              <button><span>حِفظ</span></button>
+              <button role=""><span>حِفظ</span></button>
               <span hidden>invisible</span><input placeholder="hint">
               <input type="password" value="secret" placeholder="password-hint">
               <div id="shadow"></div></main>""")

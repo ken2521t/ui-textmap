@@ -4,21 +4,42 @@ A Python library for mapping text in running applications, web pages, and static
 
 شوف كلمة «حفظ» في [صفحة المثال](examples/settings.html) وظهوريها في [خريطة النصوص](examples/settings.map.json). أول ظهور رابط داخل القائمة الرئيسية، والثاني زر في شاشة الإعدادات.
 
+## Installation
+
+With Python 3.10 or later, install from this local checkout (development / before PyPI release) or from PyPI once published:
+
+```sh
+# Local checkout (base package: static Dart source scanning + mobile XML dumps)
+python -m pip install .
+python -m pip install ".[web]"       # Web capture (Playwright)
+python -m pip install ".[windows]"   # Windows UI Automation (pywinauto)
+python -m pip install ".[mobile]"    # Live Appium sessions
+
+# From PyPI (once published)
+python -m pip install ui-textmap
+python -m pip install "ui-textmap[web]"
+python -m pip install "ui-textmap[windows]"
+python -m pip install "ui-textmap[mobile]"
+```
+
+Run the CLI as `ui-textmap` or `python -m ui_textmap` (check installed version with `ui-textmap --version`).
+
 ## Try a web capture
 
-From this checkout, with Python 3.10 or later:
+From a checkout with `[web]` installed:
 
 ```sh
 python -m pip install ".[web]"
 python -m playwright install chromium
 ui-textmap web examples/settings.html -o settings.json
+python -m ui_textmap web examples/settings.html -o settings.json
 ```
 
 To use an installed Chrome or Edge explicitly, pass `--channel chrome` or `--channel msedge`; if Playwright's default Chromium is not installed, `ui-textmap web` automatically tries installed Chrome and then Edge before asking you to run `playwright install chromium`. The example has two occurrences of «حفظ», one link inside a navigation menu and one button. To capture a dynamically loaded screen, pass `--wait-for "#settings"`. In Python, use `scan_page(page)` after navigating or opening a menu with an existing synchronous Playwright session.
 
 ## Windows desktop
 
-Install with `python -m pip install ".[windows]"`. On Windows, capture a window directly by its title (or substring) with `--title`, or list open window handles in PowerShell and pass `--handle`:
+Install with `python -m pip install ".[windows]"` (or `"ui-textmap[windows]"` once published on PyPI). On Windows, capture a window directly by its title (or substring) with `--title`, or list open window handles in PowerShell and pass `--handle`:
 
 ```powershell
 ui-textmap windows --title "Notepad" -o window.json
@@ -30,7 +51,7 @@ Replace 123456 with the chosen HWND. The reader collects visible UI Automation e
 
 ## Android and iOS
 
-For an existing Appium **native context** session using UiAutomator2 or XCUITest, install `python -m pip install ".[mobile]"` and capture the screen after navigating to it:
+For an existing Appium **native context** session using UiAutomator2 or XCUITest, install `python -m pip install ".[mobile]"` (or `"ui-textmap[mobile]"` once published on PyPI) and capture the screen after navigating to it:
 
 ```python
 from ui_textmap import scan_mobile, write_map

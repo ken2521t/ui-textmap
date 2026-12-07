@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from ui_textmap.windows import scan_window
+from ui_textmap.windows import COMError, scan_window
 
 
 def _uia_node(
@@ -158,3 +158,53 @@ class WindowsMapTests(unittest.TestCase):
                 scan_window(title="App")
         self.assertIn("201", str(ctx.exception))
         self.assertIn("202", str(ctx.exception))
+
+    def test_scan_window_skips_transient_com_errors_and_strips_context_names(self):
+        class BrokenVisibleNode:
+            @property
+            def visible(self):
+                raise COMError(-2147220991, "element gone", (None, None, None, 0, None))
+
+        class BrokenPasswordNode:
+            visible = True
+
+            @property
+            def element(self):
+                raise AttributeError("stale element")
+
+        class BrokenChildrenNode:
+            name = "  القسم  "
+            control_type = "Group"
+            visible = True
+            element = SimpleNamespace(CurrentIsPassword=False)
+            rectangle = SimpleNamespace(left=0, top=0, width=lambda: 50, height=lambda: 20)
+            automation_id = "grp"
+
+            def children(self):
+                raise COMError(-2147220991, "children vanished", (None, None, None, 0, None))
+
+        root_info = _uia_node(
+            "  الإعدادات  ",
+            "Window",
+            children=[
+                BrokenVisibleNode(),
+                BrokenPasswordNode(),
+                BrokenChildrenNode(),
+                _uia_node("   ", "Pane", children=[_uia_node("حفظ", "Button")]),
+            ],
+        )
+
+        class FakeDesktop:
+            def __init__(self, backend=None):
+                pass
+
+            def window(self, handle=None):
+                return SimpleNamespace(wrapper_object=lambda: SimpleNamespace(element_info=root_info))
+
+        fake_pywinauto = SimpleNamespace(Desktop=FakeDesktop)
+        with patch.object(sys, "platform", "win32"), patch.dict(sys.modules, {"pywinauto": fake_pywinauto}):
+            result = scan_window(0x99)
+
+        self.assertEqual([e["text"] for e in result["entries"]], ["  الإعدادات  ", "  القسم  ", "حفظ"])
+        self.assertEqual(result["entries"][1]["context"], ["الإعدادات"])
+        self.assertEqual(result["entries"][2]["context"], ["الإعدادات"])

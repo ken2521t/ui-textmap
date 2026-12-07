@@ -12,7 +12,10 @@
   }
 
   function roleOf(el) {
-    if (el.hasAttribute("role")) return el.getAttribute("role").split(/\s+/)[0];
+    if (el.hasAttribute("role")) {
+      const explicitRole = el.getAttribute("role").trim().split(/\s+/)[0];
+      if (explicitRole) return explicitRole;
+    }
     if (/^h[1-6]$/.test(el.localName)) return "heading";
     if (el.localName === "input") {
       if (["button", "reset", "submit"].includes(el.type)) return "button";

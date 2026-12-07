@@ -90,3 +90,11 @@ class MappingTests(unittest.TestCase):
                 write_map(bad, dest)
             self.assertEqual(dest.read_text(encoding="utf-8"), '{"keep": true}\n')
             self.assertEqual(list(Path(tmp).iterdir()), [dest])
+
+    def test_write_map_creates_missing_parent_directories(self):
+        with TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "nested" / "maps" / "out.json"
+            data = snapshot("source", {"paths": ["a.dart"]}, "source-code-offsets", [])
+            write_map(data, dest)
+            self.assertTrue(dest.is_file())
+            self.assertEqual(json.loads(dest.read_text(encoding="utf-8")), data)
