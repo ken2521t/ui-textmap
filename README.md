@@ -1,15 +1,87 @@
 # UI TextMap
 
-A Python library for mapping text in running applications, web pages, and static source files. Each occurrence has a screen or source location, element role, tree path or AST context, optional layout bounds, and a sequence of Unicode grapheme clusters. Two controls with the same caption produce separate entries. Output is UTF-8 JSON and preserves Arabic text.
+[![CI](https://github.com/ken2521t/ui-textmap/actions/workflows/ci.yml/badge.svg)](https://github.com/ken2521t/ui-textmap/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-شوف كلمة «حفظ» في [صفحة المثال](examples/settings.html) وظهوريها في [خريطة النصوص](examples/settings.map.json). أول ظهور رابط داخل القائمة الرئيسية، والثاني زر في شاشة الإعدادات.
+**Map every user-interface text occurrence across live apps, web pages, and multi-language source code into clean, translation-ready UTF-8 JSON.**
+
+UI TextMap captures every visible label, button, placeholder, dialog, and widget string alongside its screen or source location, role, ancestor context, layout bounds, dynamic placeholders, and Unicode grapheme clusters (`\X` — preserving Arabic diacritics/tashkeel and ZWJ emoji). Two controls with identical captions (such as a navigation link and a submit button both labeled «حفظ») are recorded as distinct entries so localization pipelines, translators, and UI audits never lose context.
+
+> شوف كلمة «حفظ» في [صفحة المثال](examples/settings.html) وظهوريها المنفصلين في [خريطة النصوص](examples/settings.map.json) — أول ظهور رابط داخل القائمة الرئيسية، والثاني زر في شاشة الإعدادات — أو جرّب مسح شاشة Flutter مباشرة عبر [مثال Dart](examples/settings_screen.dart).
+
+---
+
+## Why UI TextMap? (Ready for Localization & Project Organization)
+
+- **Translation-Ready Output:** Export clean `--mode ui` maps free of imports, comments, debug logs, routes, and asset paths. Dynamic placeholders (`$user`, `${expr}`, `{{ expr }}`, `\(expr)`, `%1$s`, `{expr}`) are recorded with exact spans so automated translators or LLMs never corrupt runtime variables.
+- **Round-Trip Source Patching & UI Audits:** Every source entry includes `file`, `line`, `column`, `start_offset`, `end_offset`, `role`, and `context`, making it straightforward to patch translated strings back into source files or audit hardcoded UI copy vs i18n keys across an entire repository.
+- **Unicode & Arabic-First Precision:** Built on `\X` grapheme clusters (`regex`) rather than naive character splitting — Arabic letters with tashkeel (such as `حِ` + `فْ` + `ظ`) and multi-codepoint emoji (`🧑‍💻`) stay intact, with exact code-point offsets and CSS glyph rectangles in web captures.
+- **Zero Heavy Parser Dependencies:** Static scanning across 10 languages runs in pure Python with no C compilers or external AST binaries required.
+
+---
+
+## Visual Results & Workflow
+
+### 1. From Live Screens & Source Code to Translation-Ready Maps
+
+![UI TextMap localization and project organization pipeline](docs/images/localization-workflow.png)
+
+### 2. Live Web Capture (`examples/settings.html` → JSON TextMap)
+
+![Web capture preview showing RTL DOM bounds, Arabic grapheme clusters, and mapped JSON](docs/images/web-capture-preview.png)
+
+### 3. Multi-Language Static Source Scanning (`examples/settings_screen.dart` → Source Map)
+
+![Static source scanning across 10 languages and real Dart output JSON](docs/images/multilang-source-preview.png)
+
+---
+
+## How It Works
+
+UI TextMap normalizes both **live runtime UI trees** and **static source AST/token streams** into one unified `schema_version = 1` UTF-8 JSON format:
+
+1. **Extract:** Choose a runtime reader (`web`, `windows`, `mobile`) or static scanner (`source`) via CLI or Python API.
+2. **Disambiguate & Filter:** Keep duplicate captions separate by recording full `path`, `role`, `context`, and `identifier` (or `named_arg`). In `--mode ui`, static scanners skip comments, imports/exports, logs (`print`/`debugPrint`/`console.*`/`Log.*`), URLs, routes, and asset paths.
+3. **Protect Placeholders & Clusters:** Detect interpolation/format placeholders (`interpolations`) and split every string into Unicode `\X` `characters` with code-point `start`/`end` slices.
+4. **Atomic UTF-8 Export:** Write maps atomically with `write_map` (`ensure_ascii=False`), automatically creating missing parent folders.
+
+---
+
+## Supported Platforms & Languages
+
+### Runtime Screen Readers
+
+| Target | Command / API | Dependencies | Coordinates & Geometry |
+| --- | --- | --- | --- |
+| **Web (DOM & Shadow Roots)** | `ui-textmap web` / `scan_web`, `scan_page` | `.[web]` (`playwright`) | Main-viewport CSS pixels + per-grapheme `rects` |
+| **Windows Desktop (UIA)** | `ui-textmap windows` / `scan_window` | `.[windows]` (`pywinauto`) | Desktop screen pixels (`bounds`) |
+| **Android (UiAutomator2)** | `ui-textmap mobile --platform android` / `scan_mobile` | Base (XML) or `.[mobile]` (`Appium`) | Android screen pixels (`bounds`) |
+| **iOS (XCUITest)** | `ui-textmap mobile --platform ios` / `scan_mobile` | Base (XML) or `.[mobile]` (`Appium`) | iOS screen points (`bounds`) |
+
+### Static Source Code Languages (`ui-textmap source` — Base Install)
+
+| Language | Extensions | UI & Interpolation Coverage (`--mode ui`) |
+| --- | --- | --- |
+| **Dart / Flutter** | `.dart` | Flutter widgets (`Text`, `SelectableText`, `TextSpan`, `Tooltip`), named UI args & camelCase suffixes, `$name` / `${expr}` |
+| **JavaScript / JSX** | `.js`, `.jsx` | JSX element text, UI attributes (`placeholder`, `title`, `alt`, `aria-label`, `label`, button `value`), template literals `` `${expr}` `` |
+| **TypeScript / TSX** | `.ts`, `.tsx` | TSX element text, UI props/objects, template literals `` `${expr}` `` (ignores type generics, imports, `console.*`) |
+| **HTML** | `.html`, `.htm` | Visible text nodes, UI attributes (`placeholder`, `alt`, `title`, `aria-label`, button `value`), inline `<script>` |
+| **Vue** | `.vue` | Template text & attributes, `{{ expr }}` interpolation, `<script>` / `<script lang="ts">` with original file offsets |
+| **Svelte** | `.svelte` | Markup text & UI attributes, `{expr}` interpolation (skips `{#if}`/`{:else}` control tags), `<script>` offsets |
+| **Android XML** | `.xml` | Layout attributes (`android:text`, `android:hint`, `app:title`), `strings.xml` (`<string>`, `<item>`), `%s` / `%1$s` |
+| **Kotlin** | `.kt` | Jetpack Compose & Android Views (`Text`, `setText`, `setHint`, named args), `$name` / `${expr}` |
+| **Swift** | `.swift` | SwiftUI & UIKit (`Text`, `Button`, `Label`, `.navigationTitle`, `.text =`), `\(expr)` & extended `#"..."#` |
+| **Python** | `.py` | PyQt/PySide/Tkinter/Streamlit UI calls & keyword args (`QLabel`, `setText`, `text=`, `label=`), f-strings `{expr}` |
+
+---
 
 ## Installation
 
-With Python 3.10 or later, install from this local checkout (development / before PyPI release) or from PyPI once published:
+Requires **Python 3.10 or later**. Install from this repository checkout (or from PyPI once published):
 
 ```sh
-# Local checkout (base package: static Dart source scanning + mobile XML dumps)
+# Local checkout (base package: multi-language static source scanning + mobile XML dumps)
 python -m pip install .
 python -m pip install ".[web]"       # Web capture (Playwright)
 python -m pip install ".[windows]"   # Windows UI Automation (pywinauto)
@@ -22,24 +94,51 @@ python -m pip install "ui-textmap[windows]"
 python -m pip install "ui-textmap[mobile]"
 ```
 
-Run the CLI as `ui-textmap` or `python -m ui_textmap` (check installed version with `ui-textmap --version`).
+Run via `ui-textmap` or `python -m ui_textmap` (verify installed version with `ui-textmap --version`).
 
-## Try a web capture
+---
 
-From a checkout with `[web]` installed:
+## Quick Start & Examples
+
+### Static Source Code (Multi-Language)
+
+```powershell
+# List all supported source languages and extensions
+ui-textmap source --list-languages
+
+# Scan a single Dart/Flutter screen (default --mode ui extracts UI strings only)
+ui-textmap source examples/settings_screen.dart -o settings_dart.json
+
+# Scan an entire multi-language project, filter by glob, or focus on one language
+ui-textmap source src/ --exclude "*_test.*" -o ui_strings.json
+ui-textmap source src/ --lang ts -o ts_strings.json
+ui-textmap source lib/ --only "screens/*.dart" --mode all -o all_strings.json
+```
+
+In Python:
+
+```python
+from ui_textmap import scan_source, scan_source_file, write_map
+
+single = scan_source_file("examples/settings_screen.dart")
+project = scan_source("src/", mode="ui", exclude="*_test.*", lang="vue")
+write_map(project, "out/source_map.json")
+```
+
+When scanning directories, common build/dependency folders (`node_modules`, `.next`, `dist`, `build`, `.venv`, `__pycache__`, `.dart_tool`, `.gradle`, `Pods`, `DerivedData`, `target`, `.git`) and generated files (`*.g.dart`, `*.freezed.dart`, `*.min.js`, `*.d.ts`) are skipped automatically unless you pass a specific file path directly.
+
+### Live Web Capture
 
 ```sh
 python -m pip install ".[web]"
 python -m playwright install chromium
-ui-textmap web examples/settings.html -o settings.json
+ui-textmap web examples/settings.html --wait-for "#settings" -o settings.json
 python -m ui_textmap web examples/settings.html -o settings.json
 ```
 
-To use an installed Chrome or Edge explicitly, pass `--channel chrome` or `--channel msedge`; if Playwright's default Chromium is not installed, `ui-textmap web` automatically tries installed Chrome and then Edge before asking you to run `playwright install chromium`. The example has two occurrences of «حفظ», one link inside a navigation menu and one button. To capture a dynamically loaded screen, pass `--wait-for "#settings"`. In Python, use `scan_page(page)` after navigating or opening a menu with an existing synchronous Playwright session.
+To use an installed Chrome or Edge explicitly, pass `--channel chrome` or `--channel msedge`; if Playwright's default Chromium is not installed, `ui-textmap web` automatically tries installed Chrome and then Edge before asking you to run `playwright install chromium`. In Python, use `scan_page(page)` on an existing synchronous Playwright session.
 
-## Windows desktop
-
-Install with `python -m pip install ".[windows]"` (or `"ui-textmap[windows]"` once published on PyPI). On Windows, capture a window directly by its title (or substring) with `--title`, or list open window handles in PowerShell and pass `--handle`:
+### Windows Desktop
 
 ```powershell
 ui-textmap windows --title "Notepad" -o window.json
@@ -47,11 +146,9 @@ Get-Process | Where-Object MainWindowHandle | Select-Object ProcessName, MainWin
 ui-textmap windows --handle 123456 -o window.json
 ```
 
-Replace 123456 with the chosen HWND. The reader collects visible UI Automation element names, roles, automation IDs and desktop rectangles. Group and child accessible names can repeat. An accessible name can describe an icon. Custom controls, minimized windows and menus hosted in a separate window can expose less text; capture a separate window by its own handle.
+The reader collects visible UI Automation element names, roles, automation IDs, and desktop rectangles, skipping password controls and guarding against transient UIA `COMError` nodes.
 
-## Android and iOS
-
-For an existing Appium **native context** session using UiAutomator2 or XCUITest, install `python -m pip install ".[mobile]"` (or `"ui-textmap[mobile]"` once published on PyPI) and capture the screen after navigating to it:
+### Android and iOS
 
 ```python
 from ui_textmap import scan_mobile, write_map
@@ -60,53 +157,19 @@ from ui_textmap import scan_mobile, write_map
 write_map(scan_mobile(driver, screen="Settings"), "settings.json")
 ```
 
-Alternatively, install the base package with `python -m pip install .` and read a saved Appium page source with `ui-textmap mobile screen.xml --platform android --screen Settings -o settings.json`. Use `--platform ios` for XCUITest. Android uses text and content descriptions. iOS uses labels and values, preserving the field as the entry's origin. Secure controls marked by the platform are skipped. A snapshot can contain other personal content.
+Or parse a saved Appium page source XML using the base package alone:
 
-React, Vue and Angular pages are read through their rendered DOM. Mobile framework coverage, including React Native and Flutter, depends on the elements exposed to the native accessibility tree. For Flutter Web, the reader needs text exposed through the rendered DOM. Framework-specific rendering and custom drawing can limit coverage.
-
-## Static source code (Multi-language)
-
-Scan UI text directly from source code across Web, Mobile, and Desktop stacks without running the app or installing heavy third-party parsers:
-
-| Language | Extensions | UI & Interpolation Coverage (`--mode ui`) |
-| --- | --- | --- |
-| Dart / Flutter | `.dart` | Flutter widgets (`Text`, `SelectableText`, `TextSpan`, `Tooltip`), UI properties & camelCase suffixes, `$name` / `${expr}` |
-| JavaScript / JSX | `.js`, `.jsx` | JSX element text, UI attributes (`placeholder`, `title`, `alt`, `aria-label`, `label`), template literals `` `${expr}` `` |
-| TypeScript / TSX | `.ts`, `.tsx` | TSX element text, UI props/objects, template literals `` `${expr}` `` (ignores type generics, imports, `console.*`) |
-| HTML | `.html`, `.htm` | Visible text nodes, UI attributes (`placeholder`, `alt`, `title`, `aria-label`, button `value`), inline `<script>` |
-| Vue | `.vue` | Template text & attributes, `{{ expr }}` interpolation, `<script>` / `<script lang="ts">` with original file offsets |
-| Svelte | `.svelte` | Markup text & UI attributes, `{expr}` interpolation (skips `{#if}`/`{:else}` control tags), `<script>` offsets |
-| Android XML | `.xml` | Layout attributes (`android:text`, `android:hint`, `app:title`), `strings.xml` (`<string>`, `<item>`), `%s` / `%1$s` |
-| Kotlin | `.kt` | Jetpack Compose & Android Views (`Text`, `setText`, `setHint`, named args), `$name` / `${expr}` |
-| Swift | `.swift` | SwiftUI & UIKit (`Text`, `Button`, `Label`, `.navigationTitle`, `.text =`), `\(expr)` & extended `#"..."#` |
-| Python | `.py` | PyQt/PySide/Tkinter/Streamlit UI calls & keyword args (`QLabel`, `setText`, `text=`, `label=`), f-strings `{expr}` |
-
-```powershell
-# List all supported source languages and extensions
-ui-textmap source --list-languages
-
-# Scan a single Dart file (default --mode ui extracts UI strings only)
-ui-textmap source examples/settings_screen.dart -o settings_dart.json
-
-# Scan a multi-language project directory, or filter to a single language
-ui-textmap source src/ --exclude "*_test.*" -o ui_strings.json
-ui-textmap source src/ --lang ts -o ts_strings.json
-ui-textmap source lib/ --only "screens/*.dart" --mode all -o all_strings.json
+```sh
+ui-textmap mobile screen.xml --platform android --screen Settings -o settings.json
 ```
 
-In Python, use `scan_source` or `scan_source_file`:
+Use `--platform ios` for XCUITest. Secure fields marked by the platform are skipped.
 
-```python
-from ui_textmap import scan_source, scan_source_file, write_map
+---
 
-single = scan_source_file("examples/settings_screen.dart")
-project = scan_source("src/", mode="ui", exclude="*_test.*", lang="vue")
-write_map(project, "source_map.json")
-```
+## Reading a Map (JSON Schema v1)
 
-When scanning directories, build/dependency folders (`node_modules`, `.next`, `dist`, `build`, `.venv`, `__pycache__`, `.dart_tool`, `.gradle`, `Pods`, `DerivedData`, `target`, `.git`) and generated files (`*.g.dart`, `*.freezed.dart`, `*.min.js`, `*.d.ts`) are skipped automatically unless you target a file path explicitly.
-
-Sample entry from [the Dart example](examples/settings_screen.dart):
+Sample entry from [examples/settings_screen.dart](examples/settings_screen.dart):
 
 ```json
 {
@@ -143,24 +206,30 @@ Sample entry from [the Dart example](examples/settings_screen.dart):
 }
 ```
 
-## Reading a map
-
 | Field | Meaning |
 | --- | --- |
-| `screen`, `coordinate_space` | Snapshot identity and the coordinate system for all rectangles or offsets |
+| `schema_version` | Map format version (currently `1`) |
+| `environment` | Source of capture (`"web"`, `"windows"`, `"android"`, `"ios"`, or `"source"`) |
+| `screen`, `coordinate_space` | Snapshot identity and coordinate system (`main-viewport-css-pixels`, `desktop-screen-pixels`, `android-screen-pixels`, `ios-screen-points`, or `source-code-offsets`) |
 | `entries[].path` | Occurrence location in this screen tree or source location (`file:line:column`) |
 | `role`, `context`, `identifier` | Element type or widget name, ancestor context, and optional identifier or named argument |
 | `text`, `origin`, `language` | Original text run, native field or source literal kind, and source language (in `source` snapshots) |
 | `bounds` | Containing element rectangle, when supplied |
 | `file`, `line`, `column`, `start_offset`, `end_offset` | Source file path, 1-based line/column, and 0-based character slice offsets (present in `source` snapshots) |
-| `has_interpolation`, `interpolations` | Whether a source string contains placeholders (`$name`, `${expr}`, `{{ expr }}`, `\(expr)`, `%1$s`, etc.) and their exact spans inside `text` |
-| `characters[].text` | One grapheme cluster, e.g. an Arabic letter together with its vowel marks |
-| `start`, `end` | Zero-based Unicode code point offsets in the occurrence, with an exclusive end; usable as Python slice indices |
-| `rects` | Layout rectangles for that cluster; null when unavailable, an empty list when the browser supplies no positive-area rectangle |
+| `has_interpolation`, `interpolations` | Whether a source string contains placeholders (`$name`, `${expr}`, `{{ expr }}`, `\(expr)`, `%1$s`, `{expr}`) and their exact spans inside `text` |
+| `characters[].text` | One Unicode grapheme cluster (`\X`), e.g. an Arabic letter together with its vowel marks |
+| `start`, `end` | Zero-based Unicode code point offsets in `text`, with an exclusive end; usable as Python slice indices |
+| `rects` | Layout rectangles for that cluster; `null` when unavailable, or an empty list when the browser supplies no positive-area rectangle |
 
-The web reader measures DOM text ranges in CSS pixels relative to the captured main viewport. A character's layout box can overlap its neighbour in a ligature. Rendered content below the fold is included, so scrolling changes viewport coordinates. This is a layout snapshot and does not test occlusion. It reads main-document text nodes and open shadow roots plus selected option captions, explicit button values and visible input placeholders. Source spacing is retained inside text runs. Nested frames, generated CSS content, and text painted onto a canvas are outside the web reader's coverage.
+<details>
+<summary>Coverage notes for runtime DOM and native accessibility readers</summary>
 
-Native coordinates refer to the control (Windows and Android screen pixels, iOS screen points). Native character geometry is unavailable in these readers and is stored as null. Capture each screen or menu state you want to map.
+- The web reader measures DOM text ranges in CSS pixels relative to the captured main viewport. Rendered content below the fold is included, and open shadow roots, selected option captions, button values, and visible placeholders are captured. Nested frames, generated CSS content, and text painted onto a `<canvas>` are outside the web reader's coverage.
+- Native coordinates refer to the control (Windows and Android screen pixels, iOS screen points). Mobile framework coverage (including React Native and Flutter) via `scan_mobile` depends on elements exposed to the native accessibility tree; for source-level extraction without running the app, use `ui-textmap source`.
+
+</details>
+
+---
 
 ## Verification
 
@@ -168,4 +237,9 @@ Native coordinates refer to the control (Windows and Android screen pixels, iOS 
 python -m unittest discover -s tests -v
 ```
 
-The browser integration test uses the Playwright Chromium installation. Set `TEXTMAP_BROWSER_CHANNEL=msedge` or `chrome` to test an installed browser. The mobile tests use XML fixtures. Live device capture requires a configured Appium session.
+- Tests run automatically in GitHub Actions across `ubuntu-latest` and `windows-latest` on Python `3.10` and `3.12` (see [.github/workflows/ci.yml](.github/workflows/ci.yml)).
+- Set `TEXTMAP_BROWSER_CHANNEL=msedge` or `chrome` to run the browser integration tests against an installed browser locally.
+
+## License
+
+[MIT](LICENSE)
