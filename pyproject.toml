@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ui-textmap"
+version = "0.1.0"
+description = "Map user interface text to its screen, element and character positions."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["regex>=2023.10.3"]
+
+[project.optional-dependencies]
+web = ["playwright>=1.45,<2"]
+windows = ["pywinauto>=0.6.8,<0.7; sys_platform == 'win32'"]
+mobile = ["Appium-Python-Client>=4,<7"]
+
+[project.scripts]
+ui-textmap = "ui_textmap.cli:main"
+
+[tool.setuptools.package-data]
+ui_textmap = ["capture.js"]

@@ -1,0 +1,554 @@
+{
+  "schema_version": 1,
+  "environment": "web",
+  "screen": {
+    "title": "إعدادات الحساب",
+    "url": "file:///C:/ProjeCt/python_translator_ai/examples/settings.html",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "scroll": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "coordinate_space": "main-viewport-css-pixels",
+  "entries": [
+    {
+      "text": "إعدادات الحساب",
+      "origin": "dom-text",
+      "path": "0/1/0/1/0",
+      "role": "heading",
+      "context": [
+        "main"
+      ],
+      "identifier": null,
+      "bounds": {
+        "x": 8,
+        "y": 21.4375,
+        "width": 1264,
+        "height": 37
+      },
+      "characters": [
+        {
+          "text": "إ",
+          "start": 0,
+          "end": 1,
+          "rects": [
+            {
+              "x": 1265.0625,
+              "y": 21.4375,
+              "width": 6.9375,
+              "height": 36
+            }
+          ]
+        },
+        {
+          "text": "ع",
+          "start": 1,
+          "end": 2,
+          "rects": [
+            {
+              "x": 1247.75,
+              "y": 21.4375,
+              "width": 17.3125,
+              "height": 36
+            }
+          ]
+        },
+        {
+          "text": "د",
+          "start": 2,
+          "end": 3,
+          "rects": [
+            {
+              "x": 1236.78125,
+              "y": 21.4375,
+              "width": 10.96875,
+              "height": 36
+            }
+          ]
+        },
+        {
+          "text": "ا",
+          "start": 3,
+          "end": 4,
+          "rects": [
+            {
+              "x": 1229.84375,
+              "y": 21.4375,
+              "width": 6.9375,
+              "height": 36
+            }
+          ]
+        },
+        {
+          "text": "د",
+          "start": 4,
+          "end": 5,
+          "rects": [
+            {
+              "x": 1218.875,
+              "y": 21.4375,
+              "width": 10.96875,
+              "height": 36
+            }
+          ]
+        },
+        {
+          "text": "ا",
+          "start": 5,
+          "end": 6,
+          "rects": [
+            {
+              "x": 1211.9375,
+              "y": 21.4375,
+              "width": 6.9375,
+              "height": 36
+            }
+          ]
+        },
+        {
+          "text": "ت",
+          "start": 6,
+          "end": 7,
+          "rects": [
+            {
+              "x": 1191.15625,
+              "y": 21.4375,
+              "width": 20.78125,
+              "height": 36
+            }
+          ]
+        },
+        {
+          "text": " ",
+          "start": 7,
+          "end": 8,
+          "rects": [
+            {
+              "x": 1183.15625,
+              "y": 21.4375,
+              "width": 8,
+              "height": 36
+            }
+          ]
+        },
+        {
+          "text": "ا",
+          "start": 8,
+          "end": 9,
+          "rects": [
+            {
+              "x": 1176.21875,
+              "y": 21.4375,
+              "width": 6.9375,
+              "height": 36
+            }
+          ]
+        },
+        {
+          "text": "ل",
+          "start": 9,
+          "end": 10,
+          "rects": [
+            {
+              "x": 1168.71875,
+              "y": 21.4375,
+              "width": 7.5,
+              "height": 36
+            }
+          ]
+        },
+        {
+          "text": "ح",
+          "start": 10,
+          "end": 11,
+          "rects": [
+            {
+              "x": 1151.96875,
+              "y": 21.4375,
+              "width": 16.75,
+              "height": 36
+            }
+          ]
+        },
+        {
+          "text": "س",
+          "start": 11,
+          "end": 12,
+          "rects": [
+            {
+              "x": 1132.5,
+              "y": 21.4375,
+              "width": 19.46875,
+              "height": 36
+            }
+          ]
+        },
+        {
+          "text": "ا",
+          "start": 12,
+          "end": 13,
+          "rects": [
+            {
+              "x": 1125,
+              "y": 21.4375,
+              "width": 7.5,
+              "height": 36
+            }
+          ]
+        },
+        {
+          "text": "ب",
+          "start": 13,
+          "end": 14,
+          "rects": [
+            {
+              "x": 1104.21875,
+              "y": 21.4375,
+              "width": 20.78125,
+              "height": 36
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "حفظ",
+      "origin": "dom-text",
+      "path": "0/1/0/3/0/0",
+      "role": "link",
+      "context": [
+        "main",
+        "القائمة الرئيسية"
+      ],
+      "identifier": null,
+      "bounds": {
+        "x": 1250.015625,
+        "y": 79.875,
+        "width": 21.984375,
+        "height": 17
+      },
+      "characters": [
+        {
+          "text": "ح",
+          "start": 0,
+          "end": 1,
+          "rects": [
+            {
+              "x": 1263.515625,
+              "y": 79.875,
+              "width": 8.484375,
+              "height": 17
+            }
+          ]
+        },
+        {
+          "text": "ف",
+          "start": 1,
+          "end": 2,
+          "rects": [
+            {
+              "x": 1259.3125,
+              "y": 79.875,
+              "width": 4.21875,
+              "height": 17
+            }
+          ]
+        },
+        {
+          "text": "ظ",
+          "start": 2,
+          "end": 3,
+          "rects": [
+            {
+              "x": 1250.015625,
+              "y": 79.875,
+              "width": 9.3125,
+              "height": 17
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "اسم العرض ",
+      "origin": "dom-text",
+      "path": "0/1/0/5/1/0",
+      "role": "label",
+      "context": [
+        "main"
+      ],
+      "identifier": null,
+      "bounds": {
+        "x": 1031.46875,
+        "y": 98.875,
+        "width": 240.53125,
+        "height": 17
+      },
+      "characters": [
+        {
+          "text": "ا",
+          "start": 0,
+          "end": 1,
+          "rects": [
+            {
+              "x": 1268.6875,
+              "y": 98.875,
+              "width": 3.3125,
+              "height": 17
+            }
+          ]
+        },
+        {
+          "text": "س",
+          "start": 1,
+          "end": 2,
+          "rects": [
+            {
+              "x": 1260.1875,
+              "y": 98.875,
+              "width": 8.5,
+              "height": 17
+            }
+          ]
+        },
+        {
+          "text": "م",
+          "start": 2,
+          "end": 3,
+          "rects": [
+            {
+              "x": 1254.78125,
+              "y": 98.875,
+              "width": 5.421875,
+              "height": 17
+            }
+          ]
+        },
+        {
+          "text": " ",
+          "start": 3,
+          "end": 4,
+          "rects": [
+            {
+              "x": 1250.78125,
+              "y": 98.875,
+              "width": 4.015625,
+              "height": 17
+            }
+          ]
+        },
+        {
+          "text": "ا",
+          "start": 4,
+          "end": 5,
+          "rects": [
+            {
+              "x": 1247.46875,
+              "y": 98.875,
+              "width": 3.328125,
+              "height": 17
+            }
+          ]
+        },
+        {
+          "text": "ل",
+          "start": 5,
+          "end": 6,
+          "rects": [
+            {
+              "x": 1244.15625,
+              "y": 98.875,
+              "width": 3.328125,
+              "height": 17
+            }
+          ]
+        },
+        {
+          "text": "ع",
+          "start": 6,
+          "end": 7,
+          "rects": [
+            {
+              "x": 1237.859375,
+              "y": 98.875,
+              "width": 6.3125,
+              "height": 17
+            }
+          ]
+        },
+        {
+          "text": "ر",
+          "start": 7,
+          "end": 8,
+          "rects": [
+            {
+              "x": 1230.03125,
+              "y": 98.875,
+              "width": 7.828125,
+              "height": 17
+            }
+          ]
+        },
+        {
+          "text": "ض",
+          "start": 8,
+          "end": 9,
+          "rects": [
+            {
+              "x": 1212.46875,
+              "y": 98.875,
+              "width": 17.578125,
+              "height": 17
+            }
+          ]
+        },
+        {
+          "text": " ",
+          "start": 9,
+          "end": 10,
+          "rects": [
+            {
+              "x": 1208.46875,
+              "y": 98.875,
+              "width": 4,
+              "height": 17
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "أدخل اسمك",
+      "origin": "placeholder",
+      "path": "0/1/0/5/1/1",
+      "role": "textbox",
+      "context": [
+        "main"
+      ],
+      "identifier": null,
+      "bounds": {
+        "x": 1031.46875,
+        "y": 97.875,
+        "width": 177,
+        "height": 21
+      },
+      "characters": [
+        {
+          "text": "أ",
+          "start": 0,
+          "end": 1,
+          "rects": null
+        },
+        {
+          "text": "د",
+          "start": 1,
+          "end": 2,
+          "rects": null
+        },
+        {
+          "text": "خ",
+          "start": 2,
+          "end": 3,
+          "rects": null
+        },
+        {
+          "text": "ل",
+          "start": 3,
+          "end": 4,
+          "rects": null
+        },
+        {
+          "text": " ",
+          "start": 4,
+          "end": 5,
+          "rects": null
+        },
+        {
+          "text": "ا",
+          "start": 5,
+          "end": 6,
+          "rects": null
+        },
+        {
+          "text": "س",
+          "start": 6,
+          "end": 7,
+          "rects": null
+        },
+        {
+          "text": "م",
+          "start": 7,
+          "end": 8,
+          "rects": null
+        },
+        {
+          "text": "ك",
+          "start": 8,
+          "end": 9,
+          "rects": null
+        }
+      ]
+    },
+    {
+      "text": "حفظ",
+      "origin": "dom-text",
+      "path": "0/1/0/5/3/0",
+      "role": "button",
+      "context": [
+        "main"
+      ],
+      "identifier": null,
+      "bounds": {
+        "x": 993.140625,
+        "y": 97.875,
+        "width": 34.328125,
+        "height": 21
+      },
+      "characters": [
+        {
+          "text": "ح",
+          "start": 0,
+          "end": 1,
+          "rects": [
+            {
+              "x": 1012.390625,
+              "y": 100.875,
+              "width": 7.078125,
+              "height": 15
+            }
+          ]
+        },
+        {
+          "text": "ف",
+          "start": 1,
+          "end": 2,
+          "rects": [
+            {
+              "x": 1008.890625,
+              "y": 100.875,
+              "width": 3.515625,
+              "height": 15
+            }
+          ]
+        },
+        {
+          "text": "ظ",
+          "start": 2,
+          "end": 3,
+          "rects": [
+            {
+              "x": 1001.140625,
+              "y": 100.875,
+              "width": 7.765625,
+              "height": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
