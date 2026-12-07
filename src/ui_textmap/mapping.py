@@ -6,13 +6,52 @@ from tempfile import NamedTemporaryFile
 import regex
 
 
-def native_entry(text, role, path, bounds, origin, context, identifier=None):
-    characters = [
+def grapheme_clusters(text):
+    """Split text into Unicode grapheme cluster entries with code point spans."""
+    return [
         {"text": part.group(), "start": part.start(), "end": part.end(), "rects": None}
         for part in regex.finditer(r"\X", text)
     ]
+
+
+def native_entry(text, role, path, bounds, origin, context, identifier=None):
     return dict(text=text, role=role, path=path, bounds=bounds, origin=origin,
-                context=context, identifier=identifier, characters=characters)
+                context=context, identifier=identifier, characters=grapheme_clusters(text))
+
+
+def source_entry(
+    text,
+    *,
+    file,
+    line,
+    column,
+    start_offset,
+    end_offset,
+    role,
+    origin,
+    context,
+    identifier=None,
+    interpolations=None,
+):
+    """Build a source-code text occurrence using the standard snapshot entry schema."""
+    interp_list = list(interpolations or [])
+    return dict(
+        text=text,
+        origin=origin,
+        path=f"{file}:{line}:{column}",
+        role=role,
+        context=list(context),
+        identifier=identifier,
+        bounds=None,
+        file=file,
+        line=line,
+        column=column,
+        start_offset=start_offset,
+        end_offset=end_offset,
+        has_interpolation=bool(interp_list),
+        interpolations=interp_list,
+        characters=grapheme_clusters(text),
+    )
 
 
 def snapshot(environment, screen, coordinates, entries):

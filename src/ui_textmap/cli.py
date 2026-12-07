@@ -1,7 +1,7 @@
 import argparse
 from pathlib import Path
 
-from . import scan_mobile_xml, scan_web, scan_window, write_map
+from . import scan_mobile_xml, scan_source, scan_web, scan_window, write_map
 
 
 def _handle(value):
@@ -12,7 +12,9 @@ def _handle(value):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Map text from one interface screen to JSON.")
+    parser = argparse.ArgumentParser(
+        description="Map text from an interface screen or source code to JSON."
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     web = commands.add_parser("web", help="read a URL or HTML file")
     web.add_argument("target")
@@ -26,7 +28,15 @@ def main(argv=None):
     mobile.add_argument("xml", type=Path)
     mobile.add_argument("--platform", choices=["android", "ios"], required=True)
     mobile.add_argument("--screen", help="screen name for this capture")
-    for command in (web, windows, mobile):
+    source = commands.add_parser("source", help="read static source files or directories")
+    source.add_argument("paths", nargs="+", type=Path, help="source files or directories")
+    source.add_argument("--mode", choices=["ui", "all"], default="ui",
+                        help="extract UI text only or all string literals")
+    source.add_argument("--only", action="append", metavar="GLOB",
+                        help="only scan files matching glob pattern (repeatable)")
+    source.add_argument("--exclude", action="append", metavar="GLOB",
+                        help="exclude files matching glob pattern (repeatable)")
+    for command in (web, windows, mobile, source):
         command.add_argument("-o", "--output", required=True, type=Path)
     args = parser.parse_args(argv)
     try:
@@ -34,8 +44,10 @@ def main(argv=None):
             result = scan_web(args.target, wait_for=args.wait_for, channel=args.channel)
         elif args.command == "windows":
             result = scan_window(args.handle, title=args.title)
-        else:
+        elif args.command == "mobile":
             result = scan_mobile_xml(args.xml.read_bytes(), platform=args.platform, screen=args.screen)
+        else:
+            result = scan_source(args.paths, mode=args.mode, only=args.only, exclude=args.exclude)
         write_map(result, args.output)
     except ImportError as error:
         parser.exit(1, f"Missing reader dependency. Install ui-textmap[{args.command}]. {error}\n")

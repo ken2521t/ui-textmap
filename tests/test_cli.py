@@ -93,3 +93,40 @@ class CliTests(unittest.TestCase):
                     main(["web", "https://example.com", "-o", "out.json"])
         self.assertEqual(ctx.exception.code, 1)
         self.assertIn("web capture failed: no browser", stderr.getvalue())
+
+    def test_source_subcommand_scans_dart_file_and_directory_filters(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            screens = root / "screens"
+            screens.mkdir()
+            (screens / "home_screen.dart").write_text(
+                "Widget f() { debugPrint('dbg'); return Text('مرحباً'); }\n",
+                encoding="utf-8",
+            )
+            (screens / "home_test.dart").write_text(
+                "Widget f() => Text('تجاهل');\n",
+                encoding="utf-8",
+            )
+            out_ui = root / "ui.json"
+            out_all = root / "all.json"
+
+            stdout = io.StringIO()
+            with redirect_stdout(stdout):
+                main(["source", str(root), "--only", "screens/*.dart", "--exclude", "*_test.dart", "-o", str(out_ui)])
+            ui_data = json.loads(out_ui.read_text(encoding="utf-8"))
+            self.assertEqual(ui_data["environment"], "source")
+            self.assertEqual([e["text"] for e in ui_data["entries"]], ["مرحباً"])
+            self.assertIn("1 text occurrences ->", stdout.getvalue())
+
+            with redirect_stdout(io.StringIO()):
+                main(["source", str(screens / "home_screen.dart"), "--mode", "all", "-o", str(out_all)])
+            all_data = json.loads(out_all.read_text(encoding="utf-8"))
+            self.assertEqual([e["text"] for e in all_data["entries"]], ["dbg", "مرحباً"])
+
+    def test_source_subcommand_fails_on_missing_path(self):
+        stderr = io.StringIO()
+        with redirect_stderr(stderr):
+            with self.assertRaises(SystemExit) as ctx:
+                main(["source", "nonexistent_file.dart", "-o", "out.json"])
+        self.assertEqual(ctx.exception.code, 1)
+        self.assertIn("source capture failed:", stderr.getvalue())
