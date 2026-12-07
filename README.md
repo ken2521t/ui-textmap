@@ -243,3 +243,7 @@ python -m unittest discover -s tests -v
 ## License
 
 [MIT](LICENSE)
+
+## Author
+
+Developed and maintained by **Ke** — [github.com/ken2521t](https://github.com/ken2521t).

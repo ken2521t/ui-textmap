@@ -5,6 +5,8 @@ from .web import scan_page, scan_web
 from .windows import scan_window
 from .mapping import write_map
 
+__author__ = "Ke"
+
 __all__ = [
     "scan_mobile",
     "scan_mobile_xml",
