@@ -48,6 +48,7 @@
 
   function visit(el, path, parentRole, context) {
     if (skip.has(el.localName)) return;
+    if (el.localName === "input" && el.type === "password") return;
     const style = getComputedStyle(el);
     if (style.display === "none" || style.contentVisibility === "hidden" ||
         Number(style.opacity) === 0) return;

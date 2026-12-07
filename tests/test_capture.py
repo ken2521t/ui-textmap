@@ -1,9 +1,11 @@
 import os
 import unittest
 from importlib.util import find_spec
+from pathlib import Path
 from types import SimpleNamespace
 
-from ui_textmap import scan_mobile, scan_mobile_xml, scan_page
+from ui_textmap import scan_mobile, scan_mobile_xml, scan_page, scan_web
+from ui_textmap.web import _launch_browser
 
 
 class MobileMapTests(unittest.TestCase):
@@ -40,13 +42,17 @@ class WebMapTests(unittest.TestCase):
         from playwright.sync_api import sync_playwright
 
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(channel=os.getenv("TEXTMAP_BROWSER_CHANNEL"))
+            browser = _launch_browser(
+                playwright,
+                channel=os.getenv("TEXTMAP_BROWSER_CHANNEL") or None,
+            )
             page = browser.new_page()
             page.set_content("""<title>Settings</title><main dir="rtl">
               <nav aria-label="Menu"><a href="#">حِفظ</a></nav>
               <button><span>حِفظ</span></button>
               <span hidden>invisible</span><input placeholder="hint">
-              <input type="password" value="secret"><div id="shadow"></div></main>""")
+              <input type="password" value="secret" placeholder="password-hint">
+              <div id="shadow"></div></main>""")
             page.locator("#shadow").evaluate("""el => {
                 el.attachShadow({mode: 'open'}).innerHTML = '<button>🧑‍💻</button>';
             }""")
@@ -62,3 +68,14 @@ class WebMapTests(unittest.TestCase):
         self.assertGreater(button["characters"][0]["rects"][0]["width"], 0)
         self.assertIsNone(placeholder["characters"][0]["rects"])
         self.assertEqual(shadow["characters"][0]["end"], 3)
+
+    def test_scan_web_captures_example_html(self):
+        example = Path(__file__).resolve().parent.parent / "examples" / "settings.html"
+        result = scan_web(
+            example,
+            wait_for="#settings",
+            channel=os.getenv("TEXTMAP_BROWSER_CHANNEL") or None,
+        )
+        texts = [entry["text"] for entry in result["entries"]]
+        self.assertEqual(texts.count("حفظ"), 2)
+        self.assertIn("أدخل اسمك", texts)

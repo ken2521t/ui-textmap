@@ -14,13 +14,14 @@ python -m playwright install chromium
 ui-textmap web examples/settings.html -o settings.json
 ```
 
-To use an installed Edge or Chrome, pass `--channel msedge` or `--channel chrome`. The example has two occurrences of «حفظ», one link inside a navigation menu and one button. To capture a dynamically loaded screen, pass `--wait-for "#settings"`. In Python, use `scan_page(page)` after navigating or opening a menu with an existing synchronous Playwright session.
+To use an installed Chrome or Edge explicitly, pass `--channel chrome` or `--channel msedge`; if Playwright's default Chromium is not installed, `ui-textmap web` automatically tries installed Chrome and then Edge before asking you to run `playwright install chromium`. The example has two occurrences of «حفظ», one link inside a navigation menu and one button. To capture a dynamically loaded screen, pass `--wait-for "#settings"`. In Python, use `scan_page(page)` after navigating or opening a menu with an existing synchronous Playwright session.
 
 ## Windows desktop
 
-Install with `python -m pip install ".[windows]"`. On Windows, list open window handles in PowerShell, choose your application's handle, and run the capture:
+Install with `python -m pip install ".[windows]"`. On Windows, capture a window directly by its title (or substring) with `--title`, or list open window handles in PowerShell and pass `--handle`:
 
 ```powershell
+ui-textmap windows --title "Notepad" -o window.json
 Get-Process | Where-Object MainWindowHandle | Select-Object ProcessName, MainWindowTitle, MainWindowHandle
 ui-textmap windows --handle 123456 -o window.json
 ```

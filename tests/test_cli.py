@@ -1,0 +1,95 @@
+from contextlib import redirect_stderr, redirect_stdout
+import io
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from ui_textmap.cli import main
+
+
+class CliTests(unittest.TestCase):
+    def test_mobile_subcommand_writes_json_output(self):
+        with TemporaryDirectory() as tmp:
+            xml_path = Path(tmp) / "screen.xml"
+            out_path = Path(tmp) / "out.json"
+            xml_path.write_text(
+                '<hierarchy><node class="Button" text="حِفظ" bounds="[0,0][50,20]"/></hierarchy>',
+                encoding="utf-8",
+            )
+            stdout = io.StringIO()
+            with redirect_stdout(stdout):
+                main(["mobile", str(xml_path), "--platform", "android", "--screen", "Settings", "-o", str(out_path)])
+            data = json.loads(out_path.read_text(encoding="utf-8"))
+            self.assertEqual(data["environment"], "android")
+            self.assertEqual(data["screen"]["name"], "Settings")
+            self.assertEqual(data["entries"][0]["text"], "حِفظ")
+            self.assertIn("1 text occurrences ->", stdout.getvalue())
+
+    def test_web_subcommand_passes_options_and_writes_output(self):
+        fake_result = {
+            "schema_version": 1,
+            "environment": "web",
+            "screen": {"title": "T"},
+            "coordinate_space": "main-viewport-css-pixels",
+            "entries": [],
+        }
+        with TemporaryDirectory() as tmp:
+            out_path = Path(tmp) / "web.json"
+            with patch("ui_textmap.cli.scan_web", return_value=fake_result) as mocked:
+                with redirect_stdout(io.StringIO()):
+                    main(["web", "https://example.com", "--wait-for", "#app", "--channel", "msedge", "-o", str(out_path)])
+            mocked.assert_called_once_with("https://example.com", wait_for="#app", channel="msedge")
+            self.assertEqual(json.loads(out_path.read_text(encoding="utf-8")), fake_result)
+
+    def test_windows_subcommand_parses_hex_handle_and_title(self):
+        fake_result = {
+            "schema_version": 1,
+            "environment": "windows",
+            "screen": {"title": "App", "handle": 1234},
+            "coordinate_space": "desktop-screen-pixels",
+            "entries": [],
+        }
+        with TemporaryDirectory() as tmp:
+            out_path = Path(tmp) / "win.json"
+            with patch("ui_textmap.cli.scan_window", return_value=fake_result) as mocked:
+                with redirect_stdout(io.StringIO()):
+                    main(["windows", "--handle", "0x4D2", "-o", str(out_path)])
+                    main(["windows", "--title", "Notepad", "-o", str(out_path)])
+            self.assertEqual(
+                mocked.call_args_list,
+                [
+                    unittest.mock.call(1234, title=None),
+                    unittest.mock.call(None, title="Notepad"),
+                ],
+            )
+
+    def test_windows_subcommand_rejects_invalid_or_conflicting_arguments(self):
+        for argv in (
+            ["windows", "--handle", "not-a-number", "-o", "out.json"],
+            ["windows", "-o", "out.json"],
+            ["windows", "--handle", "123", "--title", "App", "-o", "out.json"],
+        ):
+            with redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as ctx:
+                    main(argv)
+                self.assertNotEqual(ctx.exception.code, 0)
+
+    def test_missing_dependency_exits_with_install_hint(self):
+        stderr = io.StringIO()
+        with patch("ui_textmap.cli.scan_web", side_effect=ImportError("No module named 'playwright'")):
+            with redirect_stderr(stderr):
+                with self.assertRaises(SystemExit) as ctx:
+                    main(["web", "https://example.com", "-o", "out.json"])
+        self.assertEqual(ctx.exception.code, 1)
+        self.assertIn("Install ui-textmap[web]", stderr.getvalue())
+
+    def test_capture_failure_exits_with_error_message(self):
+        stderr = io.StringIO()
+        with patch("ui_textmap.cli.scan_web", side_effect=RuntimeError("no browser")):
+            with redirect_stderr(stderr):
+                with self.assertRaises(SystemExit) as ctx:
+                    main(["web", "https://example.com", "-o", "out.json"])
+        self.assertEqual(ctx.exception.code, 1)
+        self.assertIn("web capture failed: no browser", stderr.getvalue())
